@@ -1,42 +1,38 @@
-# UniAgent
+# 基于Agent的大学生工作台系统的设计与实现
 
-“基于 Agent 的大学生综合工作台系统的设计与实现”本科毕业设计项目。
+Design and Implementation of an Agent-Based Workbench System for College Students
 
-当前阶段以课题规划和系统设计为主，暂不扩展业务代码。系统采用“Agent 交互与任务协助 + 工作流可靠执行”的双层结构：Agent 负责事项识别、制度检索、对话式填表、材料预审和流程解释；Flowable 负责正式提交后的任务分配、审批流转、状态管理和审计留痕。
+本科毕业设计，已进入开发阶段。查看[开发任务与验证进度](TASKS.md)或[课题规划](docs/01-课题规划.md)。
 
-## 当前研究范围
+学生可以说：“我想在四周内准备好竞赛作品，周三晚上有社团活动。”Agent 查询竞赛时间与个人日程，给出分阶段计划，学生调整并确认后写入日程。系统持续跟踪进度，主动提醒关键节点，并支持归档最终成果。
 
-- 深度流程：学生请假与销假；
-- 重点 Agent 场景：奖助学金政策解释、资格初筛和材料检查；
-- 模板业务：证明申请、学生活动与场地申请；
-- 控制原则：关键操作二次确认、工具白名单、资源级鉴权、全程审计、模型故障可降级。
+## 研究范围
 
-## 技术路线
+- 学生端：社团活动登记、个人日程管理、学业路线规划、竞赛申报提醒、科研与实践成果归档、学习进度跟踪预警。
+- 管理端：维护竞赛、社团和活动资源，管理权限，查询授权范围内的审计记录。
+- Agent：理解自然语言、拆解目标、调用受控工具、核验结果，结合轻量任务与提醒引擎主动跟进。
 
-- 前端：Vue 3、TypeScript、Vite、Element Plus、Pinia；
-- 后端：Java 21、Spring Boot 3、Spring Security、Spring Data JPA；
-- 工作流：Flowable 7、BPMN 2.0；
-- 数据库：H2（开发）、PostgreSQL（部署与实验）；
-- Agent：OpenAI 兼容 API、结构化工具调用、RAG；
-- 部署：Docker Compose。
+## 技术路线与工程状态
+
+目标架构为前后端分离，建议采用 Vue 3 + TypeScript、Java 21 + Spring Boot 3。后端接入大语言模型，通过提示工程与工具调用框架组织任务，使用 MySQL 保存业务与提醒数据。
+
+后端已接入 Spring Security 会话与 G01 本人查询。运行时使用 MySQL，版本化表结构由 Flyway 管理，H2 仅供测试。实际验证状态见 [TASKS.md](TASKS.md)。
+
+## 本地验收
+
+使用 JDK 21、Maven 3.9 和 Node 22.12+。在项目根目录执行 `mvn -pl backend verify`，默认测试库为内存 H2。前端目前只有依赖清单，使用 `npm --prefix frontend install` 核对依赖。
+
+真实库验证时，先准备独立空库和限定该库的账号，设置 `TEST_DB_URL`（MySQL JDBC URL）、`TEST_DB_USER`、`TEST_DB_PASSWORD`。只可使用专用测试库，测试会创建演示账号。连续执行两次 `mvn -pl backend verify`，核对第二次启动未重复迁移和覆盖偏好。不要将测试库用作应用库。
+
+本地应用使用另一空库，设置 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD`。需要演示账号时，另外设置 `DEMO_STUDENT_A`、`DEMO_STUDENT_B`、`DEMO_ADMIN` 三个不同的密码，运行 `mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=demo`。账号依次为 `student-a`、`student-b`、`club-admin`（仅 `club:1`）。已有同名账号不会被重置。非演示环境不启用 `demo`。
+
+会话接口统一前缀 `/api/v1`，同源请求保留会话 Cookie：
+
+1. `GET /csrf` 获取 `headerName` 和 `token`，后续写操作用这对值设置请求头。
+2. `POST /session` 用表单字段 `username`、`password` 登录，成功返回 204。登录后重新取 CSRF 令牌。
+3. `GET /me` 查询本人信息及授权；拥有本人权限的学生可 `GET /me/preferences`。
+4. `DELETE /session` 退出后返回 204；再查本人信息应返回 401。
 
 ## 文档入口
 
-- `docs/01-课题规划.md`：研究定位、业务范围、Agent 能力和实验方向；
-- `docs/02-课题设计.md`：双层架构、流程、工具、安全、数据与实验设计；
-- `docs/03-开题报告.md`：旧版报告停用说明，正式报告将在设计稳定后重写。
-
-## 本地要求
-
-- Java 21
-- Maven 3.9+
-- Node.js 22+
-- Docker
-
-## 后端验证
-
-```bash
-mvn test
-```
-
-默认使用内存 H2 数据库。模型配置通过 `AI_API_KEY`、`AI_BASE_URL` 和 `AI_MODEL` 环境变量注入，未配置时使用 Mock 或关闭 Agent，不影响工作流基础功能。
+从[设计文档索引](docs/README.md)查看研究与架构设计。准备开发时，按[页面与交互](docs/13-页面结构与Agent交互.md)、[后端模块与接口](docs/14-后端模块与接口概要.md)、[里程碑与验收](docs/15-开发里程碑与验收.md)核对首版范围。

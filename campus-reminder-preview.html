@@ -1,0 +1,73 @@
+<div id="campus-reminder-preview" role="group" aria-label="四周备赛中的主动服务效果模拟">
+  <div class="viz-row">
+    <h3>四周备赛 · 第 2 周</h3>
+    <span class="text-small text-muted">模拟数据，不会发送真实提醒</span>
+  </div>
+  <div class="viz-controls" role="group" aria-label="模拟触发事件">
+    <button type="button" class="btn" aria-pressed="true" data-event="0">周二 16:00 · 报名临期</button>
+    <button type="button" class="btn" aria-pressed="false" data-event="1">周三 17:00 · 阶段落后</button>
+    <button type="button" class="btn" aria-pressed="false" data-event="2">周三 17:05 · 再次扫描</button>
+  </div>
+  <hr>
+  <div class="viz-controls">
+    <label class="form-check form-switch"><input type="checkbox" class="form-check-input" data-option="a" checked><span class="form-check-label">A 结合个人日程</span></label>
+    <label class="form-check form-switch"><input type="checkbox" class="form-check-input" data-option="b"><span class="form-check-label">B 给出调度草稿</span></label>
+    <label class="form-check form-switch"><input type="checkbox" class="form-check-input" data-option="c" checked><span class="form-check-label">C 抑制重复提醒</span></label>
+  </div>
+  <p class="text-small text-muted" data-facts></p>
+  <section class="card" aria-label="学生收到的消息">
+    <div aria-live="polite" aria-atomic="true">
+      <div class="viz-row"><i data-lucide="bell" aria-hidden="true"></i><strong data-title></strong></div>
+      <p data-message></p>
+      <div data-extra hidden>
+        <hr>
+        <strong>待确认的日程草稿</strong>
+        <p data-draft></p>
+        <div data-decision></div>
+      </div>
+    </div>
+    <div class="viz-row" data-actions hidden>
+      <button type="button" class="btn btn-primary" data-accept><i data-lucide="calendar-plus" aria-hidden="true"></i>模拟确认</button>
+      <button type="button" class="btn" data-decline>保留原安排</button>
+    </div>
+  </section>
+  <p class="text-small text-muted" data-note></p>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('campus-reminder-preview');
+  const field = name => root.querySelector('[data-' + name + ']');
+  const events = [...root.querySelectorAll('[data-event]')];
+  const options = [...root.querySelectorAll('[data-option]')];
+  let eventIndex = 0;
+  function show() {
+    const [personal, draft, dedup] = options.map(el => el.checked);
+    const signup = eventIndex === 0;
+    const quiet = eventIndex === 2 && dedup;
+    const visibleDraft = draft && !quiet;
+    events.forEach((el,i) => el.setAttribute('aria-pressed',String(i === eventIndex)));
+    field('facts').textContent = [
+      '已关注校园创新赛 · 报名截止周三 16:00 · 材料清单还有一项未勾选',
+      '原型阶段截止周四 12:00 · 已完成 3/5 项 · 学生估计剩余 90 分钟',
+      '独立模拟：17:00 已提醒过原型进度，5 分钟后再次扫描，进度与期限均未变。'
+    ][eventIndex];
+    field('title').textContent = quiet ? '没有新消息' : signup ? '校园创新赛明天 16:00 截止报名' : '原型阶段还有 2 项未完成';
+    let text = signup ? '请核对团队信息表。未勾选不代表你还没提交。' : '明天中午前还要完成交互演示和自测。';
+    if (personal) text += signup ? '今晚 19:00 有实验课，18:00 至 18:30 可以核对材料。' : '今晚 19:00 至 21:00 有社团活动，建议把剩下的 90 分钟分到今晚和明早。';
+    field('message').textContent = quiet ? '同一阶段没有变化，保留原提醒，不再次推送。' : text;
+    field('extra').hidden = field('actions').hidden = !visibleDraft;
+    field('draft').textContent = signup ? '周二 18:00 至 18:30　核对团队信息表' : '周三 17:30 至 18:30　完成交互演示；周四 09:00 至 09:30　自测。';
+    field('decision').textContent = '';
+    field('note').textContent = eventIndex === 2 ? (quiet ? '同一节点共投递 1 次。' : '未开启去重，同一节点已投递 2 次。') : '每个场景独立模拟。关闭 A 和 B 可查看基础提醒。';
+  }
+  events.forEach((el,i) => el.addEventListener('click',() => { eventIndex = i; show(); }));
+  options.forEach(el => el.addEventListener('change',show));
+  function decide(yes) {
+    field('decision').textContent = yes ? (eventIndex === 0 ? '模拟写入 1 项日程，报名状态不变。' : '模拟写入 2 项日程，社团安排与完成度不变。') : '未修改日程。';
+    field('actions').hidden = true;
+  }
+  field('accept').addEventListener('click',() => decide(true));
+  field('decline').addEventListener('click',() => decide(false));
+  show();
+})();
+</script>
